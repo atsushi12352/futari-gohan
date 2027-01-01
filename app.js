@@ -6,15 +6,17 @@
   var CATS = ['よく使う', '野菜', '肉', '魚介', '大豆・卵・乳', 'いも・きのこ・海藻', '主食・果物など'];
   var ACT = ['低い', 'ふつう', '高い'];
 
-  var st = load(), tab = 'today', day = C.key(new Date()), person = 'w', tipText = '', open = '', easy = null, ed = null;
+  var demo = '', st = load(), tab = 'today', day = C.key(new Date()), person = 'w', tipText = '', open = '', easy = null, ed = null;
   function load() {
     var s; try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) { }
     s = s && s.set ? s : { set: {}, days: {}, last: {} };
     s.set = Object.assign({}, DEF, s.set); s.last = s.last || {}; s.days = s.days || {};
     Object.keys(DEF).forEach(function (k) { if (typeof DEF[k] === 'number') s.set[k] = Math.max(0, +s.set[k] || 0); });
+    s.set.share = Math.round(s.set.share / 10) * 10;
     return s;
   }
   function save() {
+    if (demo) return true; // サンプルは保存しない
     try { localStorage.setItem(KEY, JSON.stringify(st)); return true; }
     catch (e) { toast('保存できませんでした。端末の空き容量を確認してください'); return false; }
   }
@@ -23,7 +25,7 @@
   function today() { return C.key(new Date()); }
   function dlabel(k) { var d = C.parse(k); return (d.getMonth() + 1) + '月' + d.getDate() + '日（' + '日月火水木金土'[d.getDay()] + '）'; }
   function qty(q, u) {
-    var m = { 0.125: '1/8', 0.25: '1/4', 0.5: '1/2' }, t = m[q] || String(Math.round(q * 100) / 100);
+    var m = { 0.13: '1/8', 0.25: '1/4', 0.33: '1/3', 0.5: '1/2', 0.67: '2/3', 0.75: '3/4' }, r = Math.round(q * 100) / 100, t = m[r] || String(r);
     return u === '大さじ' ? u + t : t + u;
   }
   function fmt(v, d) { return v.toLocaleString('ja-JP', { maximumFractionDigits: d, minimumFractionDigits: d }); }
@@ -135,7 +137,7 @@
   }
   function shareUI() {
     var a = C.autoShare(st.set, today()), v = st.set.share || a;
-    return '<h2>料理の分け方</h2><div class="card pad"><b>' + nm('w') + ' ' + v + '%　' + nm('h') + ' ' + (100 - v) + '%</b><input type="range" data-act="share" min="25" max="70" step="1" value="' + v + '" aria-label="' + nm('w') + 'が食べる割合" style="width:100%;height:2.75rem;accent-color:var(--tint)">' +
+    return '<h2>料理の分け方</h2><div class="card pad"><b id="sharetext">' + nm('w') + ' ' + v + '%　' + nm('h') + ' ' + (100 - v) + '%</b><input type="range" data-act="share" min="10" max="90" step="10" value="' + v + '" aria-label="' + nm('w') + 'が食べる割合" style="width:100%;height:2.75rem;accent-color:var(--tint)">' +
       '<p class="sub">' + (st.set.share ? '手動で設定中' : '必要なエネルギーの比率から自動で設定中') + '。おかずを取り分けたときの量に合わせてください。</p>' + (st.set.share ? '<button class="tint" style="min-height:2.75rem" data-act="autoshare">自動（' + a + '%）に戻す</button>' : '') + '</div>';
   }
   function supLimit() { return st.set.ageW === '18' ? 900 : 1000; }
@@ -146,19 +148,20 @@
     var ul = supLimit();
     h += '<div class="warn" id="ul"' + (st.set.supFo > ul ? '' : ' hidden') + '><b>葉酸サプリの量が多めです</b><p>サプリなどからの葉酸は、1日' + ul + 'µgが上限の目安です。医師の指示で飲んでいる場合は、そのまま指示に従ってください。</p></div>';
     h += '<h2>提案に出さない食材</h2><div class="card"><button class="row chev" data-act="exclude"><span class="grow">アレルギー・苦手なもの</span><span class="val">' + (st.set.exclude.length ? st.set.exclude.length + '品' : 'なし') + '</span></button></div>';
-    h += '<h2>データ</h2><div class="card"><button class="row tint" data-act="export">バックアップを書き出す</button><label class="row tint" style="cursor:pointer">バックアップから戻す<input type="file" accept="application/json,.json" data-act="import" style="position:absolute;inset:0;opacity:0"></label><button class="row red" data-act="wipe">すべて消去</button></div><p class="note">記録はこの端末の中だけに保存され、外部には送信されません。2台のスマホで同じ記録は見られないので、記録する端末を1台に決めてください。</p><p class="note">iPhoneのSafariでは、しばらく開かないと記録が消えることがあります。共有ボタンから「ホーム画面に追加」して使い、ときどきバックアップを書き出してください。</p>';
+    if (!demo) h += '<h2>サンプル</h2><div class="card"><button class="row chev" data-act="demo" data-v="normal"><span class="grow">サンプルで動きを見る<small>架空の1週間分の記録を表示します。あなたの記録はそのまま残ります</small></span></button></div>';
+    if (!demo) h += '<h2>データ</h2><div class="card"><button class="row tint" data-act="export">バックアップを書き出す</button><label class="row tint" style="cursor:pointer">バックアップから戻す<input type="file" accept="application/json,.json" data-act="import" style="position:absolute;inset:0;opacity:0"></label><button class="row red" data-act="wipe">すべて消去</button></div><p class="note">記録はこの端末の中だけに保存され、外部には送信されません。2台のスマホで同じ記録は見られないので、記録する端末を1台に決めてください。</p><p class="note">iPhoneのSafariでは、しばらく開かないと記録が消えることがあります。共有ボタンから「ホーム画面に追加」して使い、ときどきバックアップを書き出してください。</p>';
     h += '<h2>このアプリについて</h2><div class="card"><button class="row chev" data-act="about"><span class="grow">計算方法と出典</span></button></div><p class="note">健康づくりの参考用です。診断や治療の代わりにはなりません。糖尿病（妊娠糖尿病を含む）、甲状腺や腎臓の病気などで治療中の方、食事の指示を受けている方は、医師や管理栄養士の指示を優先してください。</p>';
     return h;
   }
   function vWelcome() {
     return '<h1>ふたりごはん帳</h1><p>2人分の料理に使った食材をざっくり記録すると、1週間単位で栄養の過不足がわかります。</p>' + basics() +
-      '<p class="note">料理の分け方は自動で設定します。あとから設定で変えられます。</p><p class="note">健康づくりの参考用で、医師の診断や指示に代わるものではありません。</p><button class="btn" style="margin-top:1.2rem" data-act="start">はじめる</button>';
+      '<p class="note">料理の分け方は自動で設定します。あとから設定で変えられます。</p><p class="note">健康づくりの参考用で、医師の診断や指示に代わるものではありません。</p><button class="btn" style="margin-top:1.2rem" data-act="start">はじめる</button><button class="btn soft" style="margin-top:.7rem" data-act="demo" data-v="normal">サンプルで動きを見る</button>';
   }
 
   function render(keep) {
     var y = scrollY, w = !st.set.ready, f = keep ? focusKey() : '';
     $('.tabs').style.display = w ? 'none' : '';
-    $('#view').innerHTML = w ? vWelcome() : { today: vToday, week: vWeek, tips: vTips, set: vSet }[tab]();
+    $('#view').innerHTML = (demo ? '<div class="demo"><div class="demohead"><span><b>サンプルを表示中</b><small>自由にさわれます。変更は保存されません</small></span><button data-act="demo" data-v="">終了</button></div>' + seg('demo', demo, Demo.SCENES, 'サンプルの種類') + '</div>' : '') + (w ? vWelcome() : { today: vToday, week: vWeek, tips: vTips, set: vSet }[tab]());
     document.querySelectorAll('[data-tab]').forEach(function (b) { if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     scrollTo(0, keep ? y : 0); refocus(f);
   }
@@ -201,11 +204,10 @@
     var prev = null; for (var i = 1; i <= 14 && !prev; i++) { var d = st.days[C.shift(day, -i)]; prev = d && (d[m] || []).filter(function (x) { return x.type === 'food' && x.items.length; })[0]; }
     if (!e.items.length && prev) { ed.prev = prev; h += '<button class="btn soft" style="margin-top:1rem" data-act="copy">前回の' + MEAL[m] + 'と同じにする</button><p class="note">' + esc(entryText(prev)) + '</p>'; }
     if (e.items.length) h += '<h2>使った量' + (e.who === 'both' ? '（2人分）' : '') + '</h2><div class="card">' + e.items.map(function (x, n) {
-      var f = C.BY[x.k], opts = f.opts.slice(); if (opts.indexOf(x.q) < 0) opts.push(x.q);
-      opts.sort(function (p, r) { return p - r; });
-      return '<div class="item"><div class="head"><b>' + f.name + '</b><button class="del" data-act="del" data-i="' + n + '" aria-label="' + f.name + 'を外す">外す</button></div><div class="chips">' + opts.map(function (o) {
-        return '<button class="chip" data-act="q" data-i="' + n + '" data-v="' + o + '" aria-pressed="' + (o === x.q) + '">' + qty(o, f.unit) + '</button>';
-      }).join('') + '<label class="g"><input type="number" inputmode="decimal" min="0" max="5000" data-act="g" data-i="' + n + '" value="' + Math.round(x.q * f.g) + '" aria-label="' + f.name + 'のグラム数">g</label></div></div>';
+      var f = C.BY[x.k], g = f.unit === 'g', b = function (d, t, w) { return '<button class="step" data-act="step" data-i="' + n + '" data-v="' + d + '" aria-label="' + f.name + 'を' + w + '"' + (C.step(f, x.q, d) === x.q ? ' disabled' : '') + '>' + t + '</button>'; };
+      var gram = '<label class="g"><input type="number" inputmode="decimal" min="0" max="5000" data-act="g" data-i="' + n + '" value="' + Math.round(x.q * f.g) + '" aria-label="' + f.name + 'のグラム数">g</label>';
+      return '<div class="item"><div class="head"><b>' + f.name + '</b><button class="del" data-act="del" data-i="' + n + '" aria-label="' + f.name + 'を外す">外す</button></div><div class="amount">' + b(-1, '−', '減らす') +
+        (g ? gram : '<select data-act="q" data-i="' + n + '" aria-label="' + f.name + 'の量">' + qopts(f, x.q) + '</select>') + b(1, '＋', '増やす') + (g ? '' : gram) + '</div></div>';
     }).join('') + '</div>';
     h += '<h2>食材をえらぶ</h2><input type="search" id="q" placeholder="食材をさがす" aria-label="食材をさがす" value="' + esc(ed.q) + '" autocomplete="off"><div class="chips scroll" style="margin-top:.7rem;margin-bottom:.7rem">' + CATS.map(function (c) { return '<button class="chip" data-act="cat" data-v="' + c + '" aria-pressed="' + (c === ed.cat) + '">' + c + '</button>'; }).join('') + '</div><div id="foods" class="card pad">' + foodList() + '</div>';
     h += '<h2>そのほか</h2><div class="card">' + sw('erice', e.rice, 'ごはんも食べた', 'いつもの1杯を1人ずつ足します') + (m === 'dinner' ? sw('bento', e.bento, '明日のお弁当にも使う', '3分の1をお弁当の分として計算します') : '') + '</div>';
@@ -214,6 +216,10 @@
     }).join('') + '</div>';
     h += rm;
     return h;
+  }
+  function qopts(f, q) {
+    var l = C.steps(f); if (!l.some(function (o) { return Math.abs(o - q) < .001; })) l.push(q);
+    return l.sort(function (a, b) { return a - b; }).map(function (o) { return '<option value="' + o + '"' + (Math.abs(o - q) < .001 ? ' selected' : '') + '>' + qty(o, f.unit) + '</option>'; }).join('');
   }
   function drawMeal() {
     var b = $('#sheet .body'), was = b && $('#sheet').open, y = was ? b.scrollTop : 0, f = focusKey(), top = function () { var x = $('#foods'); return x ? x.getBoundingClientRect().top : null; };
@@ -264,6 +270,12 @@
       else if (navigator.clipboard) navigator.clipboard.writeText(tipText).then(function () { toast('コピーしました'); }, function () { toast('コピーできませんでした'); });
       else toast('この端末では送れません');
     }
+    else if (a === 'demo') {
+      demo = v; easy = null; open = ''; day = today();
+      if (v) { st = Demo.make(v, day); st.set = Object.assign({}, DEF, st.set); if (!b.closest('.demo')) { tab = 'week'; person = 'w'; } }
+      else { st = load(); tab = 'today'; }
+      render(!!(v && b.closest('.demo')));
+    }
     else if (a === 'guide') sheet('気をつけたい食べ物', GUIDE, '', '閉じる');
     else if (a === 'about') sheet('計算方法と出典', ABOUT, '', '閉じる');
     else if (a === 'exclude') sheet('提案に出さない食材', exBody(), '', '完了');
@@ -291,7 +303,7 @@
         else { e.items.push({ k: v, q: (st.last[v] || {})[e.who === 'both' ? 'q2' : 'q1'] || C.defQty(f, e.who) }); }
         if (!ed.riceTouched && (ed.m === 'lunch' || ed.m === 'dinner')) e.rice = st.set.rice && !e.items.some(function (z) { return C.BY[z.k].tag.indexOf('staple') >= 0; });
       }
-      else if (a === 'q') e.items[i].q = +v;
+      else if (a === 'step') e.items[i].q = C.step(C.BY[e.items[i].k], e.items[i].q, +v);
       else if (a === 'del') e.items.splice(i, 1);
       else if (a === 'remove') { if (!confirm('この記録を消しますか？')) return; st.days[day][ed.m].splice(ed.i, 1); save(); ed = null; $('#sheet').close(); return render(true); }
       else return;
@@ -299,6 +311,7 @@
     }
   });
   document.addEventListener('input', function (ev) {
+    if (ev.target.dataset.act === 'share') $('#sharetext').textContent = st.set.nameW + ' ' + ev.target.value + '%　' + st.set.nameH + ' ' + (100 - ev.target.value) + '%';
     if (ev.target.id === 'q') { ed.q = ev.target.value; $('#foods').innerHTML = foodList(); }
   });
   document.addEventListener('change', function (ev) {
@@ -308,7 +321,8 @@
     else if (a === 'rice') { st.set.rice = t.checked; save(); }
     else if (a === 'erice') { ed.e.rice = t.checked; ed.riceTouched = true; }
     else if (a === 'bento') ed.e.bento = t.checked;
-    else if (a === 'g') { var x = ed.e.items[+t.dataset.i]; x.q = Math.max(0, Math.min(5000, +t.value || 0)) / C.BY[x.k].g; t.closest('.chips').querySelectorAll('.chip').forEach(function (c) { c.setAttribute('aria-pressed', Math.abs(+c.dataset.v - x.q) < .001); }); }
+    else if (a === 'g') { var x = ed.e.items[+t.dataset.i]; x.q = Math.max(0, Math.min(5000, +t.value || 0)) / C.BY[x.k].g; var sl = t.closest('.amount').querySelector('select'); if (sl) sl.innerHTML = qopts(C.BY[x.k], x.q); }
+    else if (a === 'q') { ed.e.items[+t.dataset.i].q = +t.value; drawMeal(); }
     else if (a === 'share') { st.set.share = +t.value; save(); render(true); }
     else if (a === 'set') {
       var k = t.dataset.k, v = t.value;

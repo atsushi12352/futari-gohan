@@ -43,7 +43,7 @@ var Calc = (function () {
   }
   function autoShare(s, day) {
     var w = EW[s.ageW][s.actW] + EADD[stage(s, day)], h = EH[s.ageH][s.actH];
-    return Math.round(w / (w + h) * 100);
+    return Math.round(w / (w + h) * 10) * 10; // 大体の割合で十分なので10%単位
   }
   function share(s, day) { return (s.share || autoShare(s, day)) / 100; }
 
@@ -177,6 +177,18 @@ var Calc = (function () {
     return veg ? f.opts[Math.floor((f.opts.length - 1) / 2)] : f.opts[1];
   }
 
-  return { defQty: defQty, NUT: NUT, BY: BY, BENTO: BENTO, key: key, parse: parse, shift: shift, diff: diff, gest: gest, stage: stage, target: target, autoShare: autoShare, share: share, slots: slots, dayInfo: dayInfo, week: week, cautions: cautions, suggest: suggest };
+  // 選べる量の一覧。1個ずつ数えるもの、1/2束のように分けるもの、グラムで量るものの3種類
+  function steps(f) {
+    var r = [], i;
+    if (f.unit === 'g') { var s = f.opts[0] >= 50 ? 50 : f.opts[0] >= 30 ? 10 : 5; for (i = 1; i <= 20; i++) r.push(i * s); return r; }
+    if (f.opts.some(function (o) { return o % 1; })) { r = [1 / 8, 1 / 4, 1 / 3, 1 / 2, 2 / 3, 3 / 4, 1, 1.5, 2, 2.5, 3]; for (i = 4; i <= 10; i++) r.push(i); return r; }
+    r.push(.5); for (i = 1; i <= (f.opts[0] >= 4 ? 50 : 20); i++) r.push(i); return r;
+  }
+  function step(f, q, dir) {
+    var l = steps(f).filter(function (x) { return dir > 0 ? x > q + .001 : x < q - .001; });
+    return l.length ? (dir > 0 ? l[0] : l[l.length - 1]) : q;
+  }
+
+  return { steps: steps, step: step, defQty: defQty, NUT: NUT, BY: BY, BENTO: BENTO, key: key, parse: parse, shift: shift, diff: diff, gest: gest, stage: stage, target: target, autoShare: autoShare, share: share, slots: slots, dayInfo: dayInfo, week: week, cautions: cautions, suggest: suggest };
 })();
 if (typeof module !== 'undefined') module.exports = Calc;
