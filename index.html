@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ふたりごはん帳</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="妊娠中の食事を、2人分の料理からざっくり1週間で見るアプリ">
+<meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ごはん帳">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="view" tabindex="-1"></main>
+<nav class="tabs" aria-label="メイン">
+  <button data-tab="today"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v7a2.5 2.5 0 0 1-5 0V3M4.500 3v18M17 21v-7M17 14c-2.500 0-3.500-2.500-3.500-5.500S15 3 17 3s3.500 2.500 3.500 5.500S19.500 14 17 14z"/></svg>きょう</button>
+  <button data-tab="week"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V5M16 20v-6M22 20H2M21 20V8"/></svg>1週間</button>
+  <button data-tab="tips"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12c0-5 5-8 15-8 0 9-3 15-9 15-4 0-6-3-6-7zM4 21c2-5 5-8 10-11"/></svg>おすすめ</button>
+  <button data-tab="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h10M19 7h2M3 17h4M13 17h8"/><circle cx="16" cy="7" r="3"/><circle cx="10" cy="17" r="3"/></svg>設定</button>
+</nav>
+<dialog id="sheet" aria-labelledby="sheet-title"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="foods.js"></script>
+<script src="calc.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
